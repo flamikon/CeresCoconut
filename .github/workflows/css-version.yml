@@ -1,0 +1,53 @@
+name: CSS-Version aktualisieren
+
+on:
+  push:
+    branches:
+      - Amikon-Ceres-2024-megamenu
+    paths:
+      - resources/css/main.css
+      - .github/workflows/css-version.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: css-version-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: CSS-Kennung in Stylesheet.twig setzen
+        shell: pwsh
+        run: |
+          $css = 'resources/css/main.css'
+          $twig = (Resolve-Path -LiteralPath 'resources/views/Stylesheet.twig').Path
+          $version = (Get-FileHash -LiteralPath $css -Algorithm SHA256).Hash.Substring(0, 12).ToLowerInvariant()
+          $original = [IO.File]::ReadAllText($twig)
+          $stylesheetUrl = '(/css/main\.css)(?:\?cssver=[a-zA-Z0-9._-]+)?(?=")'
+          if ([regex]::Matches($original, $stylesheetUrl).Count -ne 1) {
+              throw 'Stylesheet.twig muss genau eine passende main.css-Einbindung enthalten.'
+          }
+          $updated = [regex]::Replace($original, $stylesheetUrl, ('${1}?cssver=' + $version))
+          if ($updated -cne $original) {
+              [IO.File]::WriteAllText($twig, $updated)
+          }
+
+      - name: Aktualisierte CSS-Kennung speichern
+        shell: bash
+        run: |
+          twig=resources/views/Stylesheet.twig
+          if git diff --quiet -- "$twig"; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$twig"
+          git commit -m 'Update CSS cache version'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
