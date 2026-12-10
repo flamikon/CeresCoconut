@@ -675,6 +675,19 @@ body #vue-app, #vue-error {
     	font-size: 150%;
     	display: inherit;
 }
+/* Verfügbarkeit ID 4 – Verfügbar auf Anfrage */
+.availability.badge.availability_4,
+.widget-availability span.availability.badge.availability-4 {
+	background-color: #fff1d6;
+	color: #714000;
+	white-space: normal;
+}
+
+.thumb-content .availability_4 {
+	font-weight: 400;
+	font-size: 1rem;
+	width: 100%;
+}
 
 /* KATEGORIEANSICHT Artikelpreis sowie Informationen ausblenden ENDE */
 
